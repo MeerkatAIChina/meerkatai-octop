@@ -30,6 +30,7 @@ describe("Admin/Users tab list", () => {
     expect(TABS.map((tab) => tab.key)).toEqual([
       "local",
       "roles",
+      "groups",
       "feishu",
       "wecom",
       "dingtalk",

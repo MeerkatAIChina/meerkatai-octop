@@ -114,10 +114,11 @@ describe("pathPermissionKeys", () => {
 
   // The remote-desktop / acp paths that used to be the fixtures here are
   // hidden now, so canAccessPath short-circuits them before permissions are
-  // consulted. These use visible paths with the same shapes: a single-key
-  // gate, a two-key any-of gate, and the admin sentinel.
+  // consulted. These use visible paths with the same shapes: an any-of gate
+  // (connectors now has three keys), a two-key any-of gate, and the admin
+  // sentinel.
   it("canAccessPath respects holder permissions", () => {
-    const user = { role: "user", permissions: ["connectors"] };
+    const user = { role: "user", permissions: ["connector_custom"] };
     expect(canAccessPath(user, "/connectors")).toBe(true);
     expect(canAccessPath(user, "/knowledge-bases")).toBe(false);
     expect(canAccessPath(user, "/admin/users")).toBe(false);
