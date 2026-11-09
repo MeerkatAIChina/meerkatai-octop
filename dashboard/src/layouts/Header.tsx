@@ -1,7 +1,8 @@
 import { Layout } from "antd";
 import { Menu as MenuIcon } from "lucide-react";
 import PwaInstallPrompt from "../components/PwaInstallPrompt";
-import AppVersionBadge from "../components/AppVersionBadge";
+// 升级标记已隐藏：移动端 logo 右侧红色升级箭头
+// import AppVersionBadge from "../components/AppVersionBadge";
 // import CurrentVersionBadge from "../components/CurrentVersionBadge";
 import { useTheme } from "../context/ThemeContext";
 import { typeSize } from "../utils/mobileTypeScale";
@@ -89,6 +90,8 @@ export default function Header({ onToggle, isMobile }: HeaderProps) {
             display: "block",
           }}
         />
+        {/* <CurrentVersionBadge isMobile /> */}
+        {/* 升级标记已隐藏：移动端 logo 右侧红色升级箭头
         <div
           style={{
             display: "flex",
@@ -98,9 +101,9 @@ export default function Header({ onToggle, isMobile }: HeaderProps) {
             flexShrink: 1,
           }}
         >
-          {/* <CurrentVersionBadge isMobile /> */}
           <AppVersionBadge isMobile />
         </div>
+        */}
       </div>
 
       <div
