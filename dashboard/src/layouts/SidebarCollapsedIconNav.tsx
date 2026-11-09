@@ -1,5 +1,7 @@
 import type { TFunction } from "i18next";
 import { Tooltip } from "antd";
+// 升级标记已隐藏：折叠态「新」角标不再使用 cx / styles
+// import cx from "classnames";
 import { prefetchRoute } from "../routes/prefetch";
 import { COLLAPSED_WIDTH, type NavItem } from "./sidebarNav";
 // 升级标记已隐藏：折叠态「新」角标样式不再使用
@@ -81,7 +83,10 @@ export default function SidebarCollapsedIconNav({
               {/* 升级标记已隐藏：折叠态「应用设置」上的「新」角标
               {showUpdateBadge ? (
                 <span
-                  className={`${styles.navUpdateBadge} ${styles.navUpdateBadgeCollapsed}`}
+                  className={cx(
+                    styles.navUpdateBadge,
+                    styles.navUpdateBadgeCollapsed,
+                  )}
                 >
                   {t("nav.newVersionBadgeShort", "新")}
                 </span>
@@ -97,8 +102,6 @@ export default function SidebarCollapsedIconNav({
                     zIndex: 2,
                     fontSize: 7,
                     fontWeight: 700,
-                    color: "#fff",
-                    backgroundColor: "#ff4d4f",
                     width: 14,
                     height: 14,
                     display: "flex",

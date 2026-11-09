@@ -81,6 +81,7 @@ export interface OctopThreadHistory {
     error_code?: string;
     agent_id?: string;
     team_wrapup?: boolean;
+    decision?: unknown;
   }>;
   pinned?: boolean;
   model_ref?: string | null;
@@ -141,6 +142,8 @@ export interface ContextUsageBreakdown {
   max_tokens: number;
   used_tokens: number;
   segments: ContextUsageSegment[];
+  /** Tokens the decision filter kept out of the latest model request. */
+  decision_saved?: number;
 }
 
 export interface HistoryMigrationStatus {
@@ -163,9 +166,11 @@ export const octopThreadsApi = {
       `/agents/${encodeURIComponent(agentId)}/threads?limit=${limit}`,
     ),
 
-  create: (agentId: string) =>
+  create: (agentId: string, options?: { rebind?: boolean }) =>
     request<{ thread_id: string; session_key: string }>(
-      `/agents/${encodeURIComponent(agentId)}/threads`,
+      `/agents/${encodeURIComponent(agentId)}/threads${
+        options?.rebind === false ? "?rebind=false" : ""
+      }`,
       { method: "POST" },
     ),
 
