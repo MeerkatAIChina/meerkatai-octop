@@ -127,3 +127,6 @@ scripts/lh_image_install_octop_tencentos.sh
 .tmp-mfa/
 .tmp-mfa-e2e/
 
+
+# Kimi Work 会话工作文件（沙箱探针等临时产物，不入库）
+working files/
