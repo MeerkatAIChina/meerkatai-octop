@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Merge 终审流程图 · 十万字长报告机制</title>
+<style>
+  :root{
+    --bg:#0f141b; --panel:#161d27; --panel2:#1b2432; --line:#2b3a4e;
+    --txt:#dbe4ef; --dim:#8fa1b6; --accent:#4da3ff; --green:#3fb27f;
+    --red:#e06c60; --amber:#d9a244; --purple:#9a7ff2; --cyan:#46c2c2;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+       padding:32px 20px 80px;line-height:1.6}
+  .wrap{max-width:1280px;margin:0 auto}
+  h1{font-size:22px;font-weight:700;letter-spacing:1px}
+  .sub{color:var(--dim);font-size:13px;margin-top:6px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin:18px 0 26px;font-size:12.5px;color:var(--dim)}
+  .legend b{color:var(--txt);font-weight:600}
+  .chip{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11.5px;margin-right:6px;vertical-align:1px}
+  .chip.judge{background:rgba(154,127,242,.16);color:var(--purple);border:1px solid rgba(154,127,242,.4)}
+  .chip.free{background:rgba(70,194,194,.14);color:var(--cyan);border:1px solid rgba(70,194,194,.4)}
+  .chip.rounds{background:rgba(217,162,68,.14);color:var(--amber);border:1px solid rgba(217,162,68,.4)}
+  .chip.hard{background:rgba(224,108,96,.14);color:var(--red);border:1px solid rgba(224,108,96,.4)}
+
+  /* ===== 主流程 ===== */
+  .flow{display:flex;align-items:stretch;gap:0;overflow-x:auto;padding:10px 4px 18px}
+  .node{flex:0 0 auto;width:158px;background:var(--panel);border:1px solid var(--line);border-radius:12px;
+        padding:14px 12px 12px;cursor:pointer;position:relative;transition:.18s;user-select:none}
+  .node:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .node.active{border-color:var(--accent);box-shadow:0 0 0 2px rgba(77,163,255,.25),0 8px 24px rgba(0,0,0,.35)}
+  .node.pass{border-color:rgba(63,178,127,.55)}
+  .num{display:inline-flex;width:26px;height:26px;border-radius:8px;align-items:center;justify-content:center;
+       font-weight:700;font-size:13px;background:rgba(77,163,255,.15);color:var(--accent);margin-bottom:8px}
+  .node h3{font-size:14.5px;font-weight:600;margin-bottom:4px}
+  .node p{font-size:11.5px;color:var(--dim)}
+  .arrow{flex:0 0 auto;align-self:center;color:var(--dim);font-size:18px;padding:0 7px}
+  .hint{margin-top:2px;font-size:12px;color:var(--dim)}
+  .hint b{color:var(--accent)}
+
+  /* ===== 打回轨道 ===== */
+  .rail{margin:6px 0 26px;background:linear-gradient(90deg,rgba(224,108,96,.08),rgba(217,162,68,.06));
+        border:1px dashed rgba(224,108,96,.4);border-radius:12px;padding:14px 18px;font-size:13px}
+  .rail b{color:var(--red)}
+  .rail .loop{color:var(--amber)}
+
+  /* ===== 展开面板 ===== */
+  .detail{display:none;background:var(--panel2);border:1px solid var(--line);border-radius:14px;
+          padding:22px 24px;margin-top:6px}
+  .detail.show{display:block;animation:fade .22s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  .detail h2{font-size:17px;margin-bottom:4px}
+  .detail .tagline{font-size:12.5px;color:var(--dim);margin-bottom:16px}
+  .steps{display:flex;flex-direction:column;gap:0}
+  .step{display:flex;gap:12px;position:relative;padding:0 0 14px 2px}
+  .step::before{content:"";position:absolute;left:11px;top:26px;bottom:0;width:2px;background:var(--line)}
+  .step:last-child::before{display:none}
+  .dot{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:var(--panel);border:2px solid var(--accent);
+       color:var(--accent);font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:700;margin-top:2px}
+  .dot.ok{border-color:var(--green);color:var(--green)}
+  .dot.no{border-color:var(--red);color:var(--red)}
+  .dot.warn{border-color:var(--amber);color:var(--amber)}
+  .body{flex:1;font-size:13.5px}
+  .body .t{font-weight:600;margin-bottom:3px}
+  .body .d{color:var(--dim);font-size:12.5px}
+  .branch{margin:5px 0 2px 14px;padding:7px 12px;border-radius:8px;font-size:12.5px;border-left:3px solid}
+  .branch.pass{border-color:var(--green);background:rgba(63,178,127,.08)}
+  .branch.fail{border-color:var(--red);background:rgba(224,108,96,.08)}
+  .branch.warn{border-color:var(--amber);background:rgba(217,162,68,.08)}
+  .branch.info{border-color:var(--cyan);background:rgba(70,194,194,.08)}
+  .kv{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 2px;font-size:12px;color:var(--dim)}
+  .kv span{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 10px}
+  .kv b{color:var(--txt)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Merge 终审 · 六道工序流程图</h1>
+  <div class="sub">点击任一主流程节点，展开下一层子流程 · 口径：feature/triz R13+R15 现行机制</div>
+
+  <div class="legend">
+    <span><span class="chip judge">judge</span><b>烧 judge 额度</b>（模型调用）</span>
+    <span><span class="chip free">零成本</span><b>纯本地检查</b>，不花一分钱</span>
+    <span><span class="chip rounds">耗自修额度</span><b>消耗 merge 修复轮次</b>（分档 2/3/4）</span>
+    <span><span class="chip hard">硬失败</span><b>不耗额度、永不放行</b>，只能真改或举证</span>
+  </div>
+
+  <!-- 主流程 -->
+  <div class="flow" id="flow"></div>
+  <div class="hint">👆 点击节点展开 / 收起子流程</div>
+
+  <!-- 打回轨道 -->
+  <div class="rail">
+    <b>打回循环（任一工序打回 → 整次 merge 终止）：</b>
+    agent 在两轮 merge 之间<strong>工序外</strong>修改文件（编辑即清：改动段落的锚点作废、旧账抹去）
+    → 重新调 merge 从头重走 → <span class="loop">未动过的章缓存复用，不重复花钱</span>。
+    打回粒度：整本书一体打回，账按章记，返工只动欠账章（最小可到段）。
+  </div>
+
+  <!-- 展开面板 -->
+  <div class="detail" id="detail"></div>
+</div>
+
+<script>
+const NODES = [
+  {
+    id:"p1", num:"1", title:"预检报账", desc:"先查账，账不清一文不花", cls:"free",
+    tag:"零成本 · 全书扫 · 不耗 merge_rounds · 打回免费随便查",
+    steps:[
+      {dot:"", t:"幽灵章对账", d:"剔除「状态有记录、磁盘无文件」的幽灵条目，防状态不一致",
+       branch:[["info","始终执行：_reconcile_ghosts，出队即落盘"]]},
+      {dot:"no", t:"大纲缺章检查", d:"outline 里的章号 vs 磁盘文件，缺几章当场点名",
+       branch:[["fail","有缺章 → 打回：「未写章节：××，请先补齐」（不耗额度）"],["pass","15 章齐全 → 继续"]]},
+      {dot:"no", t:"残桩检查", d:"逐章数字数：非空白字符 < 200 且 outline 有下限 = 残桩",
+       branch:[["fail","残桩 → 进账单：「用完整正文重写该章」（走完整工序，不许出口豁免）"],["pass","正常短章（>200）→ 走第 ⑤ 道出口通道，不在这里拦"]]},
+      {dot:"no", t:"未结案断言查账", d:"逐章读 verify_notes，现场重算：编辑作废的出队、台账有源的出队（双时点检查防冤枉）",
+       branch:[["fail","有账 → 账单逐条列断言原文（单章封顶 20 条），附处置指引：补来源 / 降级表述 / 标 [待核实]"]]},
+      {dot:"no", t:"出口驳回记录", d:"上轮被驳回的出口申请，记入驳回名单",
+       branch:[["fail","有驳回 → 账单列「第 N 章出口举证被驳回：原因」→ 升硬失败类，永不放行（R15）"]]},
+      {dot:"ok", t:"账单为空？", d:"四项全清才算空",
+       branch:[["pass","空 → 放行，进 ② 补核"],["fail","非空 → 一张总账单整体打回，工序 ②-⑥ 一概不跑"]]}
+    ],
+    kv:[["成本","零 judge 调用"],["额度","不消耗 merge_rounds"],["性质","结构性前提检查"]]
+  },
+  {
+    id:"p2", num:"2", title:"补核", desc:"欠核章补验真伪，并发批量", cls:"judge",
+    tag:"烧 judge · 多章并发（信号量 4）· 全书欠核章一次审完",
+    steps:[
+      {dot:"", t:"挑章", d:"verified ∉ {passed, failed} 且无内容 findings 的章：从没核过 / 编辑即清后 / infra 事故重试",
+       branch:[["info","passed 章缓存复用跳过；failed 章账已在案不重复验；内容脏章先修格式"]]},
+      {dot:"", t:"断言抽取 + 缓存四级匹配", d:"逐段指纹比对锚点档案卡",
+       branch:[["info","anchor 命中（段没变）→ 复用判定，不花钱"],["info","cache 命中（fact_key 相同）→ 全书同事实只验一次"],["info","fresh → 真送 judge（唯一花钱项）"],["info","acknowledged → 已标 [待核实] 的豁免"]]},
+      {dot:"", t:"judge 三档判定", d:"拿断言原文 + 检索证据逐条判",
+       branch:[["pass","confirmed → 写入锚点档案卡（verdict=confirmed），不挂账"],["fail","refuted → 进 verify_findings + 章 verified=failed + 记入防再犯名单（全局禁写）"],["warn","unverifiable → 先查豁免（已标注 / 台账有编号），无豁免才进 verify_notes 挂账"]]},
+      {dot:"ok", t:"审完汇总：有无未结案 / 未核验章？", d:"多章并发审完后合并成一张总账，不是审一章打回一章",
+       branch:[["fail","有 → 硬失败整体打回（不耗 merge_rounds）：清单列「第 N 章未完成核验 / N 条未结案断言」"],["pass","无 → 全部章 verified=passed 且无挂账，进 ③ 审校"]]}
+    ],
+    kv:[["成本","只花 fresh 判定"],["额度","打回不耗 merge_rounds（真实性问题一笔不让）"],["性质","真实性硬关"]]
+  },
+  {
+    id:"p3", num:"3", title:"审校", desc:"逐章文字润色，2 轮封顶", cls:"judge",
+    tag:"烧 judge · 逐章推进（每章内部收敛循环）· 唯一带「机制自动改文」的工序",
+    steps:[
+      {dot:"", t:"逐章送 judge 文字审校", d:"管文字不管事实：语句通顺、表达精炼、逻辑衔接、术语一致",
+       branch:[["info","章与章不交叉：一章修到干净才换下一章"]]},
+      {dot:"", t:"章内收敛循环", d:"judge 提意见 → 机制自动改正文 → 再送 judge → 直到 judge 说干净",
+       branch:[["pass","干净 → 标记 reviewed，下一章"]]},
+      {dot:"warn", t:"2 轮到顶？", d:"修满 2 轮仍不干净",
+       branch:[["warn","到顶 → 审校维度彻底关闭：不再调 judge、连意见都不收（round-9 教训：到顶章的意见没人读，纯浪费）"],["warn","挂账留痕：release notes + review_capped 审计事件（含轮次）；真实性有补核兜、文字质量有本地检查器兜"]]},
+      {dot:"no", t:"改文的副作用：编辑即清", d:"审校每改一处，该章核验锚点作废、verified 退回 unchecked",
+       branch:[["info","审校改过的章 → 自动进入 ④ 再补核（这道工序存在的唯一原因）"]]}
+    ],
+    kv:[["成本","judge 调用，每章 ≤2 轮"],["额度","审校轮次独立分账（review_rounds）"],["性质","内容质量关（fail-soft，兜底在④⑥）"]]
+  },
+  {
+    id:"p4", num:"4", title:"再补核", desc:"审校动过的章，复查真伪", cls:"judge",
+    tag:"烧 judge · 通常只有审校改过的少数章 · 与 ② 同一台安检机",
+    steps:[
+      {dot:"", t:"挑章：verified 退回 unchecked 的章", d:"就是审校改过的那些；没动的章锚点活着，自动跳过",
+       branch:[["info","规模全书最小——正常只有几章"]]},
+      {dot:"", t:"同一套核验管线", d:"同 ②：抽取 → 缓存匹配 → judge 三档判定，规则一字不差",
+       branch:[["pass","confirmed → 过"],["fail","refuted / unverifiable → 挂账，同 ② 出口"]]},
+      {dot:"ok", t:"有账？", d:"",
+       branch:[["fail","有 → 硬失败整体打回（不耗 merge_rounds），agent 处置后下轮只重验改过的章"],["pass","无 → 进 ⑤ 出口核实"]]}
+    ],
+    kv:[["成本","同 ②，量小"],["额度","打回不耗 merge_rounds"],["性质","闭环完整性——没有它，审校改文就是合法的免检逃逸口"]]
+  },
+  {
+    id:"p5", num:"5", title:"出口核实", desc:"诚实短章的豁免审批", cls:"judge",
+    tag:"烧 judge（量小）· 只核「字数实在不够」的豁免申请 · 不赦免真伪和文字",
+    steps:[
+      {dot:"", t:"读 progress.md「## 出口申请」", d:"agent 主动举证：哪章、差多少、为什么（公开信息确实有限）+ 证据 URL",
+       branch:[["pass","无申请 → 直接过（多数轮次如此）"]]},
+      {dot:"", t:"judge 核三条（全满足才批）", d:"① 大纲要点覆盖真实（没砍该写的凑短）② 字数不虚报 ③ 不足原因成立（有检索证据，非偷懒）",
+       branch:[["pass","批 → exit_granted = True：只豁免字数下限这一项"],["fail","驳 → _exit_rejected 记原因 → 下轮预检账单点名 + 升硬失败类永不放行（R15）"]]},
+      {dot:"warn", t:"豁免的三条边界", d:"",
+       branch:[["warn","核验、审校对出口章照样强制，一道不少"],["warn","章被编辑 → 豁免自动作废，需重新举证"],["warn","残桩（<200 字符）不许走出口——那是事故不是诚实"]]}
+    ],
+    kv:[["成本","judge 逐条核申请"],["额度","不耗 merge_rounds"],["性质","诚实性通道（fail-closed：infra 失败也按驳回）"]]
+  },
+  {
+    id:"p6", num:"6", title:"全书硬检查", desc:"本地规则全书终扫", cls:"rounds",
+    tag:"零 judge · 本地检查器全量扫 · 阻断级耗自修额度（分档 2/3/4）· 到顶 fail-open 留痕",
+    steps:[
+      {dot:"", t:"本地检查器全书 15 章全量扫", d:"不调 judge，零模型成本",
+       branch:[["info","检查项：重复段落 / 字数下限 / 引用编号悬空 / 零图表 / 标注密度 / 图表数据降级"]]},
+      {dot:"warn", t:"字数下限 · 结果闸分流（R15）", d:"结构化算缺口 _floor_gap，不解析文本",
+       branch:[["warn","缺口 ≤20%（容忍带）→ 小债，走 3 次预算自修"],["fail","缺口 >20% 且无 exit_granted → 升硬失败类：不耗额度、永不放行，只能写到 80%+ 或提真实出口申请"],["pass","exit_granted 章 → 豁免字数项，其余照查"]]},
+      {dot:"", t:"两档结论分流", d:"",
+       branch:[["info","提示级（同号注释分歧等）→ 记 release notes，不拦路、不耗额度"],["fail","阻断级（重复段落 / 悬空引用等）→ findings，打回"]]},
+      {dot:"no", t:"打回：耗 1 次自修额度", d:"预算按首报账单规模分档：≤10 → 2 轮 / ≤25 → 3 轮 / >25 → 4 轮",
+       branch:[["warn","首报锁定 first_bill_size：防修到落档边界套利"],["warn","实减基准：findings 真变少才计 1 轮；同键磨盘 → 撞墙警告"]]},
+      {dot:"ok", t:"额度烧完仍不干净？", d:"",
+       branch:[["warn","fail-open 放行：遗留 findings 记清单交完稿评审（带伤交付、伤痕可查）"]]}
+    ],
+    kv:[["成本","零 judge"],["额度","阻断级打回耗 1 轮（分档 2/3/4，env 可调）"],["性质","格式与工程质量关（唯一有 fail-open 让步的真实性外关口）"]]
+  },
+  {
+    id:"p7", num:"7", title:"合并执行", desc:"六道全过，书才出生", cls:"pass",
+    tag:"真 merge · 写出生证明 · 看门狗凭凭据撤防",
+    steps:[
+      {dot:"ok", t:"merge_chapters 真正执行", d:"合并全部章节 + 生成目录 + 参考文献",
+       branch:[["pass","六道任何一道没全过都到不了这里——这是整条流水线的终点闸"]]},
+      {dot:"", t:"写 merge_provenance.json（出生证明，R11-3）", d:"合并稿内容哈希 + 时间戳",
+       branch:[["info","防假合并：agent 用 cat 手拼的「合并稿」没有凭据，看门狗不认、交付链也不认"]]},
+      {dot:"ok", t:"report_merged.md 落地 → 交付", d:"看门狗认凭据撤防，终审结束",
+       branch:[["info","遗留项（审校挂账 / fail-open findings / 提示级）全部在 release notes 与完稿评审清单里可查"]]}
+    ],
+    kv:[["成本","零 judge"],["额度","——"],["性质","交付点"]]
+  }
+];
+
+const CLS_LABEL = {judge:"judge", free:"零成本", rounds:"耗额度", hard:"硬失败", pass:"终点"};
+const BR_NAME = {pass:"通过", fail:"打回 / 拦截", warn:"让步 / 挂账", info:"说明"};
+
+const flow = document.getElementById("flow");
+NODES.forEach((n,i)=>{
+  const div = document.createElement("div");
+  div.className = "node" + (n.cls==="pass" ? " pass" : "");
+  div.dataset.id = n.id;
+  div.innerHTML = `<span class="num">${n.num}</span><h3>${n.title}</h3><p>${n.desc}</p>
+    <p style="margin-top:8px"><span class="chip ${n.cls==="pass"?"free":n.cls}">${CLS_LABEL[n.cls]}</span></p>`;
+  div.onclick = ()=>toggle(n.id, div);
+  flow.appendChild(div);
+  if(i < NODES.length-1){
+    const a = document.createElement("div");
+    a.className = "arrow"; a.textContent = "→";
+    flow.appendChild(a);
+  }
+});
+
+const detail = document.getElementById("detail");
+let cur = null;
+
+function toggle(id, el){
+  if(cur === id){ detail.classList.remove("show"); el.classList.remove("active"); cur = null; return; }
+  document.querySelectorAll(".node").forEach(x=>x.classList.remove("active"));
+  el.classList.add("active");
+  const n = NODES.find(x=>x.id===id);
+  detail.innerHTML = `<h2>${n.num} · ${n.title} <span class="chip ${n.cls==="pass"?"free":n.cls}" style="vertical-align:3px">${CLS_LABEL[n.cls]}</span></h2>
+    <div class="tagline">${n.tag}</div>
+    <div class="steps">${n.steps.map(s=>`
+      <div class="step">
+        <div class="dot ${s.dot}">${s.dot==="ok"?"✓":s.dot==="no"?"✕":s.dot==="warn"?"!":"·"}</div>
+        <div class="body">
+          <div class="t">${s.t}</div>
+          <div class="d">${s.d}</div>
+          ${(s.branch||[]).map(b=>`<div class="branch ${b[0]}"><b>${BR_NAME[b[0]]}：</b>${b[1]}</div>`).join("")}
+        </div>
+      </div>`).join("")}</div>
+    <div class="kv">${n.kv.map(k=>`<span>${k[0]}：<b>${k[1]}</b></span>`).join("")}</div>`;
+  detail.classList.add("show");
+  cur = id;
+  detail.scrollIntoView({behavior:"smooth", block:"nearest"});
+}
+</script>
+</body>
+</html>

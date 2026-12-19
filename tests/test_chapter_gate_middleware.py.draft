@@ -1,0 +1,13 @@
+
+
+@pytest.mark.asyncio
+async def test_write_normal_chapter_no_stub_warning(tmp_path: Path) -> None:
+    """对照：正常长度正文不触发残桩告警（防误伤）。"""
+    ws = make_ws(tmp_path, {CLEAN_CH: CLEAN_TEXT})
+    mw = ChapterGateMiddleware(ws)
+    out = await mw.awrap_tool_call(
+        _request("write_file", {"file_path": "chapters/07_新章.md", "content": CLEAN_LONG}),
+        _handler([]),
+    )
+    assert "疑似截断" not in str(out.content)
+    assert "写入内容过短" not in str(out.content)

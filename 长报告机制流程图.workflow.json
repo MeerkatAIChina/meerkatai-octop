@@ -1,0 +1,151 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "十万字长报告机制 · 全流程架构",
+    "locale": "zh-CN",
+    "animation": "trace",
+    "quality_profile": "standard",
+    "views": [
+      {
+        "id": "main-flow",
+        "label": "主链路",
+        "focus": ["prompt", "outline", "ledger", "triz", "tools", "chapter_gate", "verification", "review", "merge_gate", "pipeline", "artifacts"],
+        "note": "从提示词契约到三格式成品的无人值守主链路。"
+      },
+      {
+        "id": "repair-loop",
+        "label": "返修回环",
+        "focus": ["chapter_gate", "checks", "verification", "triz", "refuted_facts", "merge_gate"],
+        "note": "所有拦截汇入定点返修：findings 附言回喂模型，修完重过门禁。"
+      },
+      {
+        "id": "verify-detail",
+        "label": "核验与降噪",
+        "focus": ["verification", "judge", "ledger", "refuted_facts", "chapter_gate"],
+        "note": "三路抽取、独立 judge、四通道降噪（结案/锚点/缓存/fresh）与证伪护栏。"
+      },
+      {
+        "id": "resilience",
+        "label": "韧性底座",
+        "focus": ["watchdog", "autocont", "compact_guard", "triz"],
+        "note": "看门狗、空护栏、耐心重试、自动续跑、截断治理——全部出身真实事故。"
+      },
+      {
+        "id": "delivery",
+        "label": "交付链",
+        "focus": ["merge_gate", "chartdsl", "pipeline", "artifacts", "ledger"],
+        "note": "清理 → 图表 DSL 渲染（data_refs 引台账）→ 三格式同源 → fail-closed 验收。"
+      }
+    ]
+  },
+  "lanes": [
+    { "id": "model", "label": "模型与工具" },
+    { "id": "gate", "label": "门禁与质量（middleware）" },
+    { "id": "data", "label": "工件与留痕" },
+    { "id": "resilience", "label": "韧性底座（middleware）", "variant": "exception" },
+    { "id": "delivery", "label": "交付链" }
+  ],
+  "phases": [
+    { "id": "p0", "label": "① 契约启动", "fromCol": 0, "toCol": 0 },
+    { "id": "p1", "label": "② 逐章写作", "fromCol": 1, "toCol": 1, "variant": "emphasis" },
+    { "id": "p2", "label": "③ 章级门禁", "fromCol": 2, "toCol": 2, "variant": "emphasis" },
+    { "id": "p3", "label": "④ 核验与审校", "fromCol": 3, "toCol": 3, "variant": "emphasis" },
+    { "id": "p4", "label": "⑤ merge 终闸", "fromCol": 4, "toCol": 4, "variant": "security" },
+    { "id": "p5", "label": "⑥ 交付", "fromCol": 5, "toCol": 5, "variant": "dashed" }
+  ],
+  "groups": [
+    { "id": "gate_core", "label": "门禁中枢（chapter_gate 状态机）", "lane": "gate", "fromCol": 2, "toCol": 4, "variant": "emphasis" },
+    { "id": "resil_base", "label": "韧性底座（全部出身真实事故）", "lane": "resilience", "fromCol": 0, "toCol": 2, "variant": "dashed" }
+  ],
+  "mainPath": ["prompt", "triz", "tools", "chapter_gate", "review", "merge_gate", "pipeline", "artifacts"],
+  "semanticChecks": {
+    "allowedRoots": ["prompt", "watchdog", "autocont", "compact_guard"],
+    "allowedTerminals": ["artifacts", "chapters", "logs"],
+    "requiredEdges": [
+      { "from": "triz", "to": "chapters" },
+      { "from": "chapter_gate", "to": "verification" },
+      { "from": "verification", "to": "judge" },
+      { "from": "merge_gate", "to": "pipeline" },
+      { "from": "chartdsl", "to": "ledger" }
+    ]
+  },
+  "nodes": [
+    { "id": "prompt", "lane": "model", "col": 0, "type": "external", "label": "提示词契约 v8.1", "sublabel": "任务书+写作规矩：结构/台账/引用/图表/四态", "tag": "机器可校验", "width": 168 },
+    { "id": "triz", "lane": "model", "col": 1, "type": "cloud", "label": "写作模型 TRIZ", "sublabel": "云端 vLLM · 逐章写作+定点修复", "width": 160 },
+    { "id": "tools", "lane": "model", "col": 2, "type": "backend", "label": "内建报告工具", "sublabel": "report_stats / merge_chapters", "tag": "门禁触点", "width": 168 },
+    { "id": "judge", "lane": "model", "col": 3, "type": "cloud", "label": "judge 独立裁判模型", "sublabel": "DeepSeek flash · 核验+审校", "tag": "与写作分离", "width": 176 },
+
+    { "id": "chapter_gate", "lane": "gate", "col": 2, "type": "security", "label": "章节门禁 chapter_gate", "sublabel": "状态机：unevaluated→clean→passed→reviewed · 编辑即清", "tag": "中枢", "width": 216 },
+    { "id": "checks", "lane": "gate", "col": 2, "type": "backend", "label": "静态检查器 ×22", "sublabel": "字数/重复/引用/格式/密度/乱码… 毫秒级零模型", "width": 192, "yOffset": 92 },
+    { "id": "verification", "lane": "gate", "col": 3, "type": "backend", "label": "事实核验引擎", "sublabel": "三路抽取 · 三档判定 · 四通道降噪 · 证伪护栏", "width": 200 },
+    { "id": "review", "lane": "gate", "col": 3, "type": "backend", "label": "审校链 review_chain", "sublabel": "只改文字不碰事实 · ≤2轮 · doubts 分流", "width": 192, "yOffset": 92 },
+    { "id": "merge_gate", "lane": "gate", "col": 4, "type": "security", "label": "merge 终闸", "sublabel": "缺章拦截 · 幽灵对账 · 预检报账 · 全量终检 · 一次报全", "tag": "凭据放行", "width": 208 },
+
+    { "id": "outline", "lane": "data", "col": 0, "type": "database", "label": "outline.md 大纲", "sublabel": "章节目录+字数下限", "width": 152 },
+    { "id": "ledger", "lane": "data", "col": 1, "type": "database", "label": "data_ledger.md 台账", "sublabel": "全局唯一事实源 · 引用编号注册表", "tag": "核心设计", "width": 184 },
+    { "id": "chapters", "lane": "data", "col": 1, "type": "database", "label": "chapters/NN 章节", "sublabel": "13 章 × 约 25 分钟", "width": 160, "yOffset": 92 },
+    { "id": "refuted_facts", "lane": "data", "col": 2, "type": "database", "label": "refuted_facts.md", "sublabel": "已证伪事实 · 全局防再犯清单", "width": 168, "yOffset": 184 },
+    { "id": "logs", "lane": "data", "col": 4, "type": "database", "label": "全程留痕", "sublabel": "gate_state / verification_log / review_audit", "tag": "可审计", "width": 192, "yOffset": 92 },
+    { "id": "artifacts", "lane": "data", "col": 5, "type": "database", "label": "rendered/ 成品", "sublabel": "md + docx + html + pdf", "tag": "终态", "width": 168 },
+
+    { "id": "watchdog", "lane": "resilience", "col": 1, "type": "messagebus", "label": "看门狗 + 空护栏 + 重试", "sublabel": "超时判失败 / 防空响应假成功 / 断流接住", "width": 200 },
+    { "id": "autocont", "lane": "resilience", "col": 2, "type": "messagebus", "label": "回合检测 + 自动续跑", "sublabel": "防只说不做 · 假询问识别 · 防死循环上限", "width": 192 },
+    { "id": "compact_guard", "lane": "resilience", "col": 0, "type": "backend", "label": "压缩截断治理", "sublabel": "截断文案中性化 + 残桩告警", "width": 168 },
+
+    { "id": "chartdsl", "lane": "delivery", "col": 4, "type": "messagebus", "label": "chart DSL 渲染", "sublabel": "13 种图表 · data_refs 引台账禁编造", "width": 184 },
+    { "id": "pipeline", "lane": "delivery", "col": 5, "type": "backend", "label": "交付链 pipeline", "sublabel": "清理 → 三格式同源渲染 → 验收 fail-closed", "width": 200 }
+  ],
+  "edges": [
+    { "id": "e-prompt-outline", "from": "prompt", "to": "outline", "label": "生成", "variant": "emphasis" },
+    { "id": "e-prompt-triz", "from": "prompt", "to": "triz", "label": "契约驱动", "variant": "dashed" },
+    { "id": "e-outline-triz", "from": "outline", "to": "triz", "label": "章节蓝图", "variant": "emphasis" },
+    { "id": "e-ledger-triz", "from": "ledger", "to": "triz", "label": "取数取号", "variant": "dashed" },
+    { "id": "e-triz-chapters", "from": "triz", "to": "chapters", "label": "write_file / edit_file", "variant": "emphasis" },
+    { "id": "e-triz-tools", "from": "triz", "to": "tools", "label": "调用", "variant": "emphasis" },
+    { "id": "e-tools-gate", "from": "tools", "to": "chapter_gate", "label": "report_stats 自验", "variant": "emphasis" },
+    { "id": "e-gate-checks", "from": "chapter_gate", "to": "checks", "label": "扫描本章", "variant": "default" },
+    { "id": "e-checks-gate", "from": "checks", "to": "chapter_gate", "label": "findings 回传", "variant": "dashed", "role": "return" },
+    { "id": "e-gate-verify", "from": "chapter_gate", "to": "verification", "label": "承重断言送核 ⇄ refuted 回传（带来源行号）", "variant": "emphasis" },
+    { "id": "e-verify-judge", "from": "verification", "to": "judge", "label": "判定请求（fresh ~8%）", "variant": "default" },
+    { "id": "e-judge-verify", "from": "judge", "to": "verification", "label": "confirmed / refuted / unverifiable", "variant": "dashed", "role": "return" },
+    { "id": "e-gate-triz", "from": "chapter_gate", "to": "triz", "label": "findings 附言 · 定点返修", "variant": "security", "role": "branch", "fromSide": "top", "toSide": "bottom" },
+    { "id": "e-gate-review", "from": "chapter_gate", "to": "review", "label": "clean + passed", "variant": "emphasis" },
+    { "id": "e-review-judge", "from": "review", "to": "judge", "label": "审校调用 ≤2轮", "variant": "dashed" },
+    { "id": "e-review-verify", "from": "review", "to": "verification", "label": "fact 疑点回流", "variant": "dashed", "role": "branch" },
+    { "id": "e-review-merge", "from": "review", "to": "merge_gate", "label": "reviewed", "variant": "emphasis" },
+    { "id": "e-merge-triz", "from": "merge_gate", "to": "triz", "label": "拦截：一次性报全", "variant": "security", "role": "error" },
+    { "id": "e-merge-pipeline", "from": "merge_gate", "to": "pipeline", "label": "全绿放行 + 凭据", "variant": "emphasis" },
+    { "id": "e-verify-refuted", "from": "verification", "to": "refuted_facts", "label": "证伪落账", "variant": "dashed" },
+    { "id": "e-refuted-triz", "from": "refuted_facts", "to": "triz", "label": "禁止写入清单附言", "variant": "dashed", "role": "branch" },
+    { "id": "e-ledger-verify", "from": "ledger", "to": "verification", "label": "台账反查 + 凭证结案", "variant": "dashed" },
+    { "id": "e-gate-logs", "from": "chapter_gate", "to": "logs", "label": "gate_state", "variant": "dashed" },
+    { "id": "e-verify-logs", "from": "verification", "to": "logs", "label": "判定日志", "variant": "dashed" },
+    { "id": "e-chart-ledger", "from": "chartdsl", "to": "ledger", "label": "data_refs 引台账", "variant": "dashed" },
+    { "id": "e-pipeline-chart", "from": "pipeline", "to": "chartdsl", "label": "图表渲染", "variant": "default", "role": "branch" },
+    { "id": "e-pipeline-artifacts", "from": "pipeline", "to": "artifacts", "label": "三格式成品", "variant": "emphasis" },
+    { "id": "e-watchdog-triz", "from": "watchdog", "to": "triz", "label": "包裹每次模型调用", "variant": "dashed" },
+    { "id": "e-autocont-triz", "from": "autocont", "to": "triz", "label": "回合未完拉回续跑", "variant": "dashed", "role": "branch" },
+    { "id": "e-compact-triz", "from": "compact_guard", "to": "triz", "label": "截断治理", "variant": "dashed" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "设计原则",
+      "items": [
+        "提示词倡导 × 检查器执法：每条写作规矩都有机器校验兜底",
+        "编辑即清 × 结案不重核：改动作废旧结论，已结案断言零重核",
+        "数据不可编造是结构性的：图表 data_refs 引台账、引用全局注册"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "fail 分级",
+      "items": [
+        "工序故障 fail-open 降级不拖累写作；核验三连事故熔断防烧钱",
+        "交付验收 fail-closed：任何一步失败即报错，绝不交付半成品",
+        "每个模块都出身真实事故（round-5~14 观察记录可追溯）"
+      ]
+    }
+  ]
+}
