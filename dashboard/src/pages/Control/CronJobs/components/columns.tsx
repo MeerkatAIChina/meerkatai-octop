@@ -2,18 +2,25 @@ import { Button, Dropdown, Tag, Tooltip } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import type { MenuProps } from "antd";
 import type { CronJobSpecOutput } from "../../../../api/types";
-import { MoreHorizontal } from "lucide-react";
+import { History, MessageSquare, MoreHorizontal, Play } from "lucide-react";
 import { TFunction } from "i18next";
 import {
   CHANNEL_ICONS,
   CHANNEL_LABEL_KEYS,
 } from "../../../Agent/Channels/components/constants";
 import {
-  channelFromSessionKey,
   extractPromptFromJob,
   formatCronTimestamp,
+  jobDisplayChannel,
+  pinnedThreadId,
   truncatePromptPreview,
 } from "../cronDisplay";
+import {
+  formatTriggerText,
+  lastRunStatusTag,
+  oneShotPhase,
+  oneShotPhaseLabelKey,
+} from "../onceSchedule";
 import styles from "../index.module.less";
 
 type CronJob = CronJobSpecOutput;
@@ -22,6 +29,7 @@ interface ColumnHandlers {
   onDetail: (job: CronJob) => void;
   onToggleEnabled: (job: CronJob) => void;
   onExecuteNow: (job: CronJob) => void;
+  onOpenRuns: (job: CronJob) => void;
   onEdit: (job: CronJob) => void;
   onDelete: (jobId: string) => void;
   t: TFunction;
@@ -54,13 +62,13 @@ export const createColumns = (
           typeof meta.octop_session_key === "string"
             ? meta.octop_session_key
             : "";
-        const channel = sessionKey
-          ? channelFromSessionKey(sessionKey)
-          : Array.isArray(record.dispatch?.channel)
-          ? record.dispatch.channel[0]
-          : record.dispatch?.channel || "dashboard";
+        const pinned = pinnedThreadId(sessionKey);
+        const channel = jobDisplayChannel(record);
         const icon = CHANNEL_ICONS[channel as keyof typeof CHANNEL_ICONS];
-        const label = channelLabel(channel, handlers.t);
+        const named = channelLabel(channel, handlers.t);
+        const label =
+          named ||
+          (pinned ? handlers.t("cronJobs.form.sessionKeyHistory") : named);
         return (
           <Tooltip title={id}>
             <div
@@ -76,7 +84,17 @@ export const createColumns = (
               onClick={() => handlers.onDetail(record)}
             >
               <Tooltip title={label}>
-                {icon ? (
+                {channel === "dashboard" ? (
+                  <MessageSquare
+                    size={12}
+                    strokeWidth={1.75}
+                    style={{
+                      flexShrink: 0,
+                      color: "var(--fn-text-secondary)",
+                    }}
+                    aria-label={label}
+                  />
+                ) : icon ? (
                   <img
                     src={icon}
                     alt={label}
@@ -137,32 +155,49 @@ export const createColumns = (
       title: handlers.t("common.enabled"),
       dataIndex: "enabled",
       key: "enabled",
-      width: 100,
-      render: (enabled: boolean) => (
-        <span
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 6,
-            fontSize: 12,
-            paddingLeft: 8,
-          }}
-        >
+      width: 120,
+      render: (enabled: boolean, record: CronJob) => {
+        const meta = (record.meta as Record<string, unknown> | undefined) ?? {};
+        const lastStatus =
+          typeof meta.octop_last_status === "string"
+            ? meta.octop_last_status
+            : null;
+        const phase = oneShotPhase(record.schedule?.cron, enabled, lastStatus);
+        const label = phase
+          ? handlers.t(oneShotPhaseLabelKey(phase))
+          : enabled
+          ? handlers.t("common.enabled")
+          : handlers.t("common.disabled");
+        const dot =
+          phase === "failed"
+            ? "var(--fn-color-error, #ef4444)"
+            : phase === "missed"
+            ? "#d97706"
+            : phase === "pending" || (!phase && enabled)
+            ? "var(--fn-color-success)"
+            : "var(--fn-border-input)";
+        return (
           <span
             style={{
-              width: 6,
-              height: 6,
-              borderRadius: "50%",
-              backgroundColor: enabled
-                ? "var(--fn-color-success)"
-                : "var(--fn-border-input)",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              fontSize: 12,
+              paddingLeft: 8,
             }}
-          />
-          {enabled
-            ? handlers.t("common.enabled")
-            : handlers.t("common.disabled")}
-        </span>
-      ),
+          >
+            <span
+              style={{
+                width: 6,
+                height: 6,
+                borderRadius: "50%",
+                backgroundColor: dot,
+              }}
+            />
+            {label}
+          </span>
+        );
+      },
     },
     {
       title: handlers.t("cronJobs.col.trigger"),
@@ -171,9 +206,10 @@ export const createColumns = (
       width: 160,
       render: (trigger: string) => (
         <code style={{ fontSize: 12 }}>
-          {trigger?.startsWith("agently:")
-            ? handlers.t("cronJobs.form.agentlyNewMail")
-            : trigger || "—"}
+          {formatTriggerText(trigger, {
+            mail: handlers.t("cronJobs.form.agentlyNewMail"),
+            once: handlers.t("cronJobs.form.scheduleModeOnce"),
+          })}
         </code>
       ),
     },
@@ -182,13 +218,18 @@ export const createColumns = (
       key: "task_type",
       width: 180,
       render: (_: unknown, record: CronJob) => {
-        const taskType = record.task_type === "text" ? "text" : "agent";
+        const taskType =
+          record.task_type === "text" || record.task_type === "script"
+            ? record.task_type
+            : "agent";
+        const label =
+          taskType === "text"
+            ? handlers.t("cronJobs.form.taskTypeText")
+            : taskType === "script"
+            ? handlers.t("cronJobs.form.taskTypeScriptShort")
+            : handlers.t("cronJobs.form.taskTypeAgent");
         return (
-          <Tag style={{ fontSize: 11, whiteSpace: "nowrap" }}>
-            {taskType === "text"
-              ? handlers.t("cronJobs.form.taskTypeText")
-              : handlers.t("cronJobs.form.taskTypeAgent")}
-          </Tag>
+          <Tag style={{ fontSize: 11, whiteSpace: "nowrap" }}>{label}</Tag>
         );
       },
     },
@@ -242,15 +283,10 @@ export const createColumns = (
         if (typeof status !== "string" || !status) {
           return <span style={{ color: "var(--fn-text-tertiary)" }}>—</span>;
         }
-        const color =
-          status === "ok"
-            ? "success"
-            : status === "error"
-            ? "error"
-            : "default";
+        const known = lastRunStatusTag(status);
         const tag = (
-          <Tag color={color} style={{ fontSize: 11 }}>
-            {status}
+          <Tag color={known?.color ?? "default"} style={{ fontSize: 11 }}>
+            {known ? handlers.t(known.labelKey) : status}
           </Tag>
         );
         if (status === "error" && lastError) {
@@ -278,11 +314,18 @@ export const createColumns = (
     {
       title: handlers.t("cronJobs.action"),
       key: "action",
-      width: 220,
+      width: 120,
       fixed: sticky ? "right" : undefined,
       className: styles.actionCell,
       render: (_: unknown, record: CronJob) => {
         const menuItems: MenuProps["items"] = [
+          {
+            key: "toggle",
+            label: record.enabled
+              ? handlers.t("common.disable")
+              : handlers.t("common.enable"),
+            onClick: () => handlers.onToggleEnabled(record),
+          },
           {
             key: "edit",
             label: handlers.t("common.edit"),
@@ -300,22 +343,24 @@ export const createColumns = (
 
         return (
           <div className={styles.tableActionGroup}>
-            <Button
-              type="link"
-              size="small"
-              onClick={() => handlers.onToggleEnabled(record)}
-            >
-              {record.enabled
-                ? handlers.t("common.disable")
-                : handlers.t("common.enable")}
-            </Button>
-            <Button
-              type="link"
-              size="small"
-              onClick={() => handlers.onExecuteNow(record)}
-            >
-              {handlers.t("cronJobs.executeNow")}
-            </Button>
+            <Tooltip title={handlers.t("cronJobs.runs.open")}>
+              <Button
+                type="text"
+                size="small"
+                icon={<History size={14} />}
+                aria-label={handlers.t("cronJobs.runs.open")}
+                onClick={() => handlers.onOpenRuns(record)}
+              />
+            </Tooltip>
+            <Tooltip title={handlers.t("cronJobs.executeNow")}>
+              <Button
+                type="text"
+                size="small"
+                icon={<Play size={14} />}
+                aria-label={handlers.t("cronJobs.executeNow")}
+                onClick={() => handlers.onExecuteNow(record)}
+              />
+            </Tooltip>
             <Dropdown menu={{ items: menuItems }} placement="bottomRight">
               <Button
                 type="text"
