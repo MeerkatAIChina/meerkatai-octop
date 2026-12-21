@@ -289,18 +289,11 @@ assemble_one() {
     if command -v zip >/dev/null 2>&1; then
       zip -qry "$zip_name" "Octop-${plat}"
     else
-      # Windows runners often have `python` but not `python3` / `zip`.
-      py=""
-      if command -v python3 >/dev/null 2>&1; then
-        py=python3
-      elif command -v python >/dev/null 2>&1; then
-        py=python
-      fi
-      if [[ -z "$py" ]]; then
-        echo "[package] need zip or python to create archive" >&2
-        exit 1
-      fi
-      "$py" -c "import shutil; shutil.make_archive('${zip_stem}', 'zip', '.', 'Octop-${plat}')"
+      # No `zip` on Windows. Use the portable interpreter that just installed
+      # site-packages: PATH `python3` may be the Microsoft Store stub, which
+      # exits 49 without running anything.
+      "$(runtime_python "${staging}/runtime")" \
+        -c "import shutil; shutil.make_archive('${zip_stem}', 'zip', '.', 'Octop-${plat}')"
     fi
   )
   echo "[package] wrote ${zip_path}"
