@@ -45,15 +45,15 @@ jobs:
 
       - name: Build image
         # 就地构建（国内镜像加速）。产物留在本机，无需推送任何镜像仓库。
-        # 注意 apt/pypi 用腾讯云镜像：阿里云公网镜像对 HTTP/1.1 限速约 25KB/s
-        # （apt 与 uv 都走 HTTP/1.1），腾讯云镜像实测 10-25MB/s；npm 仍用
-        # npmmirror（实测 23MB/s）。2026-12-21 实测。
+        # apt/pypi/npm 统一用腾讯云镜像：阿里云公网镜像对 HTTP/1.1 限速约 25KB/s
+        # （apt 与 uv 都走 HTTP/1.1），腾讯云镜像实测 10-25MB/s；npmmirror 缺
+        # open-computer-use@1.1.7（bake-desktop 需要），腾讯云有。2026-12-21 实测。
         run: |
           set -euo pipefail
           export DOCKER_BUILDKIT=1
           docker build \
             -f deploy/docker/Dockerfile \
-            --build-arg NPM_REGISTRY=https://registry.npmmirror.com \
+            --build-arg NPM_REGISTRY=https://mirrors.cloud.tencent.com/npm/ \
             --build-arg PIP_INDEX_URL=https://mirrors.cloud.tencent.com/pypi/simple/ \
             --build-arg PIP_TRUSTED_HOST=mirrors.cloud.tencent.com \
             --build-arg APT_MIRROR=mirrors.cloud.tencent.com \
