@@ -19,9 +19,9 @@ if (!/^\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?$/.test(electronVersion)) {
   throw new Error(`Unsupported Octop release version: ${productVersion}`);
 }
 const artifactName = process.env.OCTOP_PLATFORM
-  ? `Octop-desktop-${process.env.OCTOP_PLATFORM}-${productVersion}.\${ext}`
-  : `Octop-desktop-\${os}-\${arch}-\${version}.\${ext}`;
-const productName = "Octop";
+  ? `Mapid-desktop-${process.env.OCTOP_PLATFORM}-${productVersion}.\${ext}`
+  : `Mapid-desktop-\${os}-\${arch}-\${version}.\${ext}`;
+const productName = "Mapid";
 
 export default {
   extraMetadata: { version: electronVersion },
