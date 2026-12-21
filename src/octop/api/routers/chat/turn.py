@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -33,6 +34,8 @@ from octop.infra.gateway.process.message_keys import (
 from octop.infra.gateway.process.usage_record import extract_usage_from_chunk
 from octop.infra.gateway.threads import ThreadRegistry, thread_visible_to
 from octop.infra.gateway.ws import WS_CHANNEL_ID
+
+logger = logging.getLogger(__name__)
 
 __all__ = [
     "COMPOSER_CTX_KEY",
@@ -309,10 +312,13 @@ async def prepare_dashboard_turn(
         model_ref is not None
         and not server.app_runtime.agent_registry.providers.is_model_ref_usable(model_ref)
     ):
-        raise OctopError(
-            ErrorCode.SLASH_BAD_ARGS,
-            "default_model must reference an enabled model",
+        # 前端可能带着已失效的模型选择发请求；直接 raise 会让该用户所有会话硬失败。
+        # 记警告（含实际 ref，便于排查）并降级为自动路由。
+        logger.warning(
+            "turn rejected model_ref %r is not usable; falling back to auto-route",
+            model_ref,
         )
+        model_ref = None
     if model_ref is not None and not server.app_runtime.agent_registry.model_ref_allowed_for_user(
         user.id,
         model_ref,

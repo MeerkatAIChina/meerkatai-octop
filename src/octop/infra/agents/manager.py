@@ -186,7 +186,9 @@ def _model_retry_on_failure(
 # Bounded parallelism for awaited provider/active-model reload batches.
 _PROVIDER_RELOAD_CONCURRENCY = 6
 # One hung remote backend must not block ``octop run`` from serving HTTP.
-_AGENT_BOOT_START_TIMEOUT = 60.0
+_AGENT_BOOT_START_TIMEOUT = (
+    300.0  # 原值 60：OpenSandbox 沙箱供应在重启繁忙时可能超过 60s，导致 Agent 启动失败
+)
 
 _AGENT_STATES_NEEDING_MODEL_RELOAD = frozenset({"failed", "created"})
 
