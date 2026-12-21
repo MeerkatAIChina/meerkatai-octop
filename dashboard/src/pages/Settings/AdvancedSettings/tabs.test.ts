@@ -33,7 +33,6 @@ describe("AdvancedSettings tab list", () => {
       "https",
       "captcha",
       "webauthn",
-      "themes",
       "config",
     ]);
   });
