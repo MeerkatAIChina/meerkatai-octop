@@ -132,6 +132,13 @@ WORKDIR /app
 # full：桌面、本地向量、OCR。lite：只留运行所需的 browser extra。
 ARG OCTOP_IMAGE_VARIANT=full
 COPY pyproject.toml uv.lock README.md LICENSE ./
+# uv.lock 记录的是 files.pythonhosted.org 的绝对 URL，`uv sync --frozen` 会直接用
+# 锁内 URL、绕过 UV_INDEX_URL。配置镜像源时把锁内 URL 改写到镜像源（wheel 与
+# sdist 路径一一对应，hash 不变），避免每次构建都从境外 PyPI CDN 拉包。
+RUN if [ -n "$PIP_INDEX_URL" ]; then \
+        base="${PIP_INDEX_URL%/simple}"; base="${base%/simple/}"; base="${base%/}"; \
+        sed -i "s|https://files.pythonhosted.org/packages/|${base}/packages/|g; s|https://pypi.org/simple|${base}/simple|g" uv.lock; \
+    fi
 RUN --mount=type=cache,target=/root/.cache/uv \
     if [ -n "$PIP_INDEX_URL" ]; then \
         export UV_INDEX_URL="$PIP_INDEX_URL"; \
