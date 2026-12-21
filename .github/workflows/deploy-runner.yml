@@ -49,7 +49,7 @@ jobs:
           set -euo pipefail
           export DOCKER_BUILDKIT=1
           docker build \
-            -f docker/Dockerfile \
+            -f deploy/docker/Dockerfile \
             --build-arg NPM_REGISTRY=https://registry.npmmirror.com \
             --build-arg PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/ \
             --build-arg PIP_TRUSTED_HOST=mirrors.aliyun.com \

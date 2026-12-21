@@ -27,11 +27,14 @@ describe("AdvancedSettings tab list", () => {
 
   it("keeps the remaining tabs in order", () => {
     expect(TABS.map((tab) => tab.key)).toEqual([
+      "backup",
       "env-vars",
       "observability",
-      "backup",
       "https",
       "captcha",
+      "webauthn",
+      "themes",
+      "config",
     ]);
   });
 });
