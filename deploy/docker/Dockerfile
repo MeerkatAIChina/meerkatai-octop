@@ -82,6 +82,9 @@ LABEL org.opencontainers.image.description="Smarter self-hosted AI assistant —
 LABEL org.opencontainers.image.source="https://github.com/TencentCloud/orca"
 LABEL org.opencontainers.image.licenses="MIT"
 
+# 国内镜像偶发慢包：uv 默认 HTTP 超时 30s，大 wheel 容易超时中断整个构建。
+ARG UV_HTTP_TIMEOUT=300
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     HOME=/data \
@@ -90,7 +93,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     OCTOP_LOG_LEVEL=info \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
-    UV_PYTHON_DOWNLOADS=never
+    UV_PYTHON_DOWNLOADS=never \
+    UV_HTTP_TIMEOUT=${UV_HTTP_TIMEOUT}
 
 ARG PIP_INDEX_URL=
 ARG PIP_TRUSTED_HOST=
