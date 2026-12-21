@@ -8,7 +8,6 @@ import UpdateConfig from "./UpdateConfig";
 import CaptchaSettingsPanel from "./CaptchaSettings";
 import WebauthnSettingsPanel from "./WebauthnSettings";
 import AppConfigPanel from "./AppConfigPanel";
-import ThemesPanel from "./ThemesPanel";
 import PageShell from "../../../layouts/PageShell";
 import TabBar, { type TabBarItem } from "../../../components/TabLabel/TabBar";
 import tabStyles from "./tabContent.module.less";
@@ -25,7 +24,6 @@ type TabKey =
   | "updates"
   | "captcha"
   | "webauthn"
-  | "themes"
   | "config";
 
 const ALL_TABS: TabBarItem<TabKey>[] = [
@@ -35,7 +33,6 @@ const ALL_TABS: TabBarItem<TabKey>[] = [
   { key: "https", labelKey: "nav.https" },
   { key: "captcha", labelKey: "nav.loginCaptcha" },
   { key: "webauthn", labelKey: "nav.passkeys" },
-  { key: "themes", labelKey: "nav.frontendThemes" },
   { key: "config", labelKey: "adminAppConfig.title" },
   { key: "updates", labelKey: "nav.checkUpdates" },
 ];
@@ -56,7 +53,6 @@ function parseTab(raw: string | null): TabKey {
     raw === "updates" ||
     raw === "captcha" ||
     raw === "webauthn" ||
-    raw === "themes" ||
     raw === "config"
   ) {
     return raw;
@@ -83,6 +79,9 @@ export default function AdvancedSettingsPage() {
   // if (moved === "bridge") {
   //   return <Navigate to="/bridge" replace />;
   // }
+  if (moved === "themes") {
+    return <Navigate to="/admin/plugins?tab=themes" replace />;
+  }
 
   if (forbidden) return <ForbiddenPage />;
 
@@ -102,8 +101,6 @@ export default function AdvancedSettingsPage() {
         return <CaptchaSettingsPanel />;
       case "webauthn":
         return <WebauthnSettingsPanel />;
-      case "themes":
-        return <ThemesPanel />;
       case "config":
         return <AppConfigPanel />;
     }
@@ -111,6 +108,7 @@ export default function AdvancedSettingsPage() {
 
   return (
     <PageShell.Tabbed
+      pinBody
       title={t("pageShell.adminAdvanced.title")}
       subtitle={t("pageShell.adminAdvanced.subtitle")}
       tabBar={
